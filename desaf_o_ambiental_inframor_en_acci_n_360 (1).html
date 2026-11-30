@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafío Ambiental — Inframor en acción 360</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        eco: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            300: '#6ee7b7',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        },
+                        panther: {
+                            850: '#17191c',
+                            900: '#0f1113',
+                            950: '#08090a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(155deg, #f8fafc 0%, #ecfdf5 48%, #f0fdf4 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .surface-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(16, 185, 129, 0.16);
+        }
+        @keyframes pantherPulse {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-3px) scale(1.02); }
+        }
+        .panther-float {
+            animation: pantherPulse 3.6s ease-in-out infinite;
+        }
+        .waste-item-selected {
+            transform: scale(1.05);
+            box-shadow: 0 12px 24px -6px rgba(5, 150, 105, 0.35);
+            border-color: #059669 !important;
+            background-color: #ecfdf5 !important;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-eco-600 selection:text-white flex flex-col">
+
+    <!-- Contenedor de notificaciones tipo toast (sin alert/confirm) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- ENCABEZADO PRINCIPAL CON MOTIVO DE PANTERA NEGRA Y VERDE ECOLÓGICO -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-emerald-200/80">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Marca y Logo de Pantera Negra Ecológica -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div id="header-logo-container" onclick="openConfigModal()" title="Haz clic para personalizar escudo o instituto" class="cursor-pointer w-12 h-12 rounded-2xl bg-gradient-to-br from-panther-950 via-panther-850 to-eco-800 text-eco-300 flex items-center justify-center shadow-md border border-eco-500/40 shrink-0 transition hover:scale-105 overflow-hidden">
+                    <!-- SVG de Pantera Negra con acento verde ecológico -->
+                    <svg id="header-panther-svg" viewBox="0 0 64 64" class="w-8 h-8 panther-float" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Pantera Negra Inframor">
+                        <path d="M12 42C12 31 20 22 32 22C44 22 52 31 52 42C52 48 47 52 41 52H23C17 52 12 48 12 42Z" fill="#111827"/>
+                        <path d="M18 24L14 13L25 18" fill="#111827" stroke="#34d399" stroke-width="1.5" stroke-linejoin="round"/>
+                        <path d="M46 24L50 13L39 18" fill="#111827" stroke="#34d399" stroke-width="1.5" stroke-linejoin="round"/>
+                        <ellipse cx="25" cy="34" rx="4" ry="2.5" transform="rotate(-12 25 34)" fill="#34d399"/>
+                        <ellipse cx="39" cy="34" rx="4" ry="2.5" transform="rotate(12 39 34)" fill="#34d399"/>
+                        <circle cx="25" cy="34" r="1.4" fill="#064e3b"/>
+                        <circle cx="39" cy="34" r="1.4" fill="#064e3b"/>
+                        <path d="M29 41L32 44L35 41" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M19 47C24 44 40 44 45 47" stroke="#10b981" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                    <img id="header-logo-img" src="" alt="Logo Institucional" class="hidden w-full h-full object-cover">
+                </div>
+
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="font-display font-extrabold text-lg sm:text-2xl text-slate-900 tracking-tight truncate">
+                            Desafío Ambiental
+                        </h1>
+                        <span class="px-2 py-0.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider bg-panther-950 text-eco-300 rounded-full border border-eco-500/40">
+                            Pantera Eco 360
+                        </span>
+                    </div>
+                    <button onclick="openConfigModal()" title="Configurar instituto y redes sociales" class="group flex items-center gap-1.5 text-xs sm:text-sm font-bold text-eco-700 hover:text-eco-900 transition truncate max-w-full">
+                        <i class="fa-solid fa-school text-eco-600 shrink-0"></i>
+                        <span id="header-institute-name" class="underline decoration-dotted decoration-eco-400 underline-offset-4 truncate">Inframor en acción 360</span>
+                        <i class="fa-solid fa-pen-to-square text-[11px] opacity-70 group-hover:opacity-100 shrink-0"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Controles de Puntaje, Perfil con Correo y Configuración -->
+            <div class="flex items-center gap-2 ml-auto">
+                <div class="bg-eco-50 border border-eco-200 px-3 py-1.5 rounded-2xl flex items-center gap-2">
+                    <i class="fa-solid fa-leaf text-eco-600"></i>
+                    <div class="leading-tight">
+                        <span class="text-[10px] uppercase font-bold text-eco-700 block">Eco-Puntos</span>
+                        <span id="header-points" class="font-display font-extrabold text-sm sm:text-base text-slate-900">0</span>
+                    </div>
+                </div>
+
+                <button onclick="openProfileModal()" class="px-3 py-2.5 rounded-2xl bg-eco-600 hover:bg-eco-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95">
+                    <i class="fa-solid fa-envelope-circle-check"></i>
+                    <span id="header-user-pill" class="max-w-[110px] sm:max-w-[160px] truncate">Ingresar Correo</span>
+                </button>
+
+                <button onclick="openConfigModal()" class="p-2.5 sm:px-3.5 sm:py-2.5 rounded-2xl bg-panther-950 hover:bg-panther-850 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-sm transition active:scale-95" title="Configurar Instituto y Redes">
+                    <i class="fa-solid fa-sliders text-eco-400"></i>
+                    <span class="hidden lg:inline">Redes</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+
+        <!-- BARRA DE PARTICIPANTE (CORREO PERSONAL + SECCIÓN) Y REDES SOCIALES -->
+        <section class="surface-card rounded-3xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+            <!-- Estado de Sesión por Correo Personal -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between lg:justify-start gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-panther-950 text-eco-400 flex items-center justify-center text-lg shrink-0 border border-eco-500/30">
+                        <i class="fa-solid fa-user-check"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span id="participant-display-name" class="font-display font-bold text-sm sm:text-base text-slate-900 truncate">Participante Invitado</span>
+                            <span id="participant-section-badge" class="px-2.5 py-0.5 rounded-full bg-eco-100 text-eco-800 text-[11px] font-bold">
+                                Bachillerato • Sección A
+                            </span>
+                        </div>
+                        <p id="participant-email-text" class="text-xs text-slate-500 truncate">
+                            Ingresa tu correo personal (Gmail/Outlook) para guardar tu progreso y competir por tu aula.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 self-end sm:self-center">
+                    <button onclick="openProfileModal()" class="px-3 py-1.5 rounded-xl bg-eco-50 hover:bg-eco-100 text-eco-800 border border-eco-200 text-xs font-bold transition">
+                        <i class="fa-solid fa-at mr-1"></i><span id="profile-action-label">Correo Personal</span>
+                    </button>
+                    <button id="btn-sign-out" onclick="signOutParticipant()" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 text-xs font-semibold transition" title="Cambiar o cerrar sesión">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Redes Sociales Oficiales + Compartir Certificado -->
+            <div class="flex flex-col items-center lg:items-end gap-2 border-t lg:border-t-0 pt-3 lg:pt-0 border-slate-100">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Canales de <span id="banner-institute-name" class="text-eco-700">Inframor en acción 360</span>
+                </span>
+                <div id="social-links-container" class="flex flex-wrap items-center justify-center lg:justify-end gap-1.5">
+                    <!-- Enlaces generados dinámicamente -->
+                </div>
+                <button onclick="openCertificateModal()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-gradient-to-r from-eco-600 to-emerald-600 hover:from-eco-700 hover:to-emerald-700 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-certificate"></i>
+                    <span>Certificado y Compartir Logro</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- NAVEGACIÓN PRINCIPAL DE MÓDULOS -->
+        <nav class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" role="tablist">
+            <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn p-3 sm:p-3.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-sm border bg-eco-600 text-white border-eco-600">
+                <i class="fa-solid fa-house-chimney"></i>
+                <span>Panel & El Plus</span>
+            </button>
+            <button onclick="switchTab('trivia')" id="tab-trivia" class="tab-btn p-3 sm:p-3.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-sm border bg-white text-slate-700 hover:bg-eco-50 border-slate-200">
+                <i class="fa-solid fa-bolt text-amber-500"></i>
+                <span>Reto Trivia</span>
+            </button>
+            <button onclick="switchTab('sorting')" id="tab-sorting" class="tab-btn p-3 sm:p-3.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-sm border bg-white text-slate-700 hover:bg-eco-50 border-slate-200">
+                <i class="fa-solid fa-recycle text-eco-600"></i>
+                <span>Clasificador</span>
+            </button>
+            <button onclick="switchTab('missions')" id="tab-missions" class="tab-btn p-3 sm:p-3.5 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-sm border bg-white text-slate-700 hover:bg-eco-50 border-slate-200">
+                <i class="fa-solid fa-camera-retro text-emerald-700"></i>
+                <span>Misiones Campus</span>
+            </button>
+        </nav>
+
+        <!-- ============================================================== -->
+        <!-- VISTA 1: PANEL & PERFIL + "EL PLUS" (AULAS Y EVIDENCIA)        -->
+        <!-- ============================================================== -->
+        <section id="view-dashboard" class="view-section space-y-6">
+            <!-- Hero Principal con Espíritu Pantera Negra Ecológica -->
+            <div class="surface-card rounded-3xl p-5 sm:p-7 shadow-sm relative overflow-hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+                    <div class="lg:col-span-2 space-y-4">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-panther-950 text-eco-300 text-xs font-bold border border-eco-500/30">
+                            <i class="fa-solid fa-paw text-eco-400"></i>
+                            <span>Rango Actual: <span id="dash-level-name">Semilla Curiosa</span></span>
+                        </div>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 leading-tight">
+                            ¡Defiende el entorno de <span id="hero-institute-name" class="text-eco-700">Inframor en acción 360</span> con la fuerza de la Pantera Eco!
+                        </h2>
+                        <p class="text-slate-600 text-sm">
+                            Suma puntos en la trivia, clasifica residuos en 45 segundos, sube evidencia fotográfica de tus misiones y haz que tu aula lidere la tabla escolar.
+                        </p>
+
+                        <!-- Barra de Progreso al Siguiente Rango -->
+                        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-2">
+                            <div class="flex justify-between text-xs sm:text-sm font-bold">
+                                <span class="text-slate-700">Progreso al siguiente nivel</span>
+                                <span class="text-eco-700"><span id="dash-points">0</span> / <span id="dash-next-level-pts">100</span> pts</span>
+                            </div>
+                            <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden">
+                                <div id="dash-progress-bar" class="h-full bg-gradient-to-r from-panther-900 via-eco-600 to-eco-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                            <p id="dash-next-level-hint" class="text-xs text-slate-500">Gana 100 puntos para ascender a Brote Activo.</p>
+                        </div>
+                    </div>
+
+                    <!-- Tarjeta de Acceso Rápido -->
+                    <div class="bg-gradient-to-br from-panther-950 via-panther-850 to-eco-900 rounded-3xl p-5 text-white shadow-lg border border-eco-500/30 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-display font-bold text-base sm:text-lg flex items-center gap-2 text-eco-300">
+                                <i class="fa-solid fa-bolt"></i> Retos para Expo
+                            </h3>
+                            <span class="text-[11px] px-2 py-0.5 rounded-full bg-eco-500/20 text-eco-200 font-semibold">En vivo</span>
+                        </div>
+                        <p class="text-xs text-slate-300">Cada punto que ganas también suma a tu sección en la Tabla de Aulas:</p>
+                        <button onclick="switchTab('trivia')" class="w-full py-2.5 px-4 rounded-xl bg-eco-500 hover:bg-eco-400 text-panther-950 font-extrabold text-xs sm:text-sm flex items-center justify-between transition">
+                            <span><i class="fa-solid fa-bolt mr-2"></i>Jugar Reto Trivia</span>
+                            <i class="fa-solid fa-arrow-right text-xs"></i>
+                        </button>
+                        <button onclick="switchTab('sorting')" class="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs sm:text-sm flex items-center justify-between transition">
+                            <span><i class="fa-solid fa-recycle text-eco-300 mr-2"></i>Clasificador 45s</span>
+                            <i class="fa-solid fa-arrow-right text-xs"></i>
+                        </button>
+                        <button onclick="switchTab('missions')" class="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold text-xs sm:text-sm flex items-center justify-between transition">
+                            <span><i class="fa-solid fa-camera text-eco-300 mr-2"></i>Misión con Foto (+Bonus)</span>
+                            <i class="fa-solid fa-arrow-right text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN "EL PLUS" PARA EXPO: TABLA DE AULAS + GALERÍA DE EVIDENCIA -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Plus 1: Tabla de Aulas / Secciones -->
+                <div class="lg:col-span-7 surface-card rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded-full bg-panther-950 text-eco-300 text-[10px] font-extrabold uppercase tracking-wider">
+                                El Plus • Competencia Escolar
+                            </span>
+                            <h3 class="font-display font-extrabold text-lg sm:text-xl text-slate-900 mt-1">
+                                Tabla de Aulas / Secciones
+                            </h3>
+                        </div>
+                        <span class="text-xs font-semibold text-slate-500">
+                            Tu aula: <strong id="leaderboard-user-section" class="text-eco-700">Bachillerato • Sección A</strong>
+                        </span>
+                    </div>
+
+                    <div id="sections-leaderboard" class="space-y-2.5">
+                        <!-- Filas generadas por JS -->
+                    </div>
+                </div>
+
+                <!-- Plus 2: Reto Fotográfico de Evidencia (Bitácora Reciente) -->
+                <div class="lg:col-span-5 surface-card rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <div>
+                                <span class="px-2.5 py-0.5 rounded-full bg-eco-100 text-eco-800 text-[10px] font-extrabold uppercase tracking-wider">
+                                    El Plus • Acción Verificada
+                                </span>
+                                <h3 class="font-display font-extrabold text-lg sm:text-xl text-slate-900 mt-1">
+                                    Evidencias Fotográficas
+                                </h3>
+                            </div>
+                            <span id="evidence-count-badge" class="px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">
+                                0 fotos
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500">
+                            Sube una foto desde tu cámara o galería al completar una misión en el campus para ganar <strong>+15 pts extra</strong> de evidencia.
+                        </p>
+
+                        <div id="evidence-gallery-preview" class="grid grid-cols-2 gap-2.5 max-h-60 overflow-y-auto pr-1">
+                            <!-- Evidencias generadas por JS -->
+                        </div>
+                    </div>
+
+                    <button onclick="switchTab('missions')" class="w-full py-2.5 px-4 rounded-xl bg-panther-950 hover:bg-panther-850 text-eco-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-camera-retro"></i>
+                        <span>Subir Evidencia en Misiones</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Insignias Ecológicas -->
+            <div class="surface-card rounded-3xl p-5 sm:p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-slate-900">Insignias de la Comunidad</h3>
+                        <p class="text-xs text-slate-500">Desbloquea medallas jugando trivia, clasificando residuos y cumpliendo misiones.</p>
+                    </div>
+                    <span id="badges-count" class="px-3 py-1 rounded-full bg-eco-100 text-eco-800 font-bold text-xs">0 / 4</span>
+                </div>
+                <div id="badges-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                    <!-- Insignias generadas por JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- VISTA 2: MÓDULO 1 - RETO TRIVIA                                -->
+        <!-- ============================================================== -->
+        <section id="view-trivia" class="view-section hidden">
+            <div class="surface-card rounded-3xl p-5 sm:p-8 shadow-sm max-w-3xl mx-auto">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-eco-700">Módulo 1 • Conocimiento</span>
+                        <h2 class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">Reto Trivia Ambiental</h2>
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <div class="px-3 py-1.5 rounded-xl bg-panther-950 text-eco-300 font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-fire text-amber-400"></i>
+                            <span>Racha: <span id="trivia-streak">0</span></span>
+                        </div>
+                        <button onclick="toggleTriviaTimer()" id="btn-toggle-timer" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-stopwatch"></i>
+                            <span id="timer-status-text">Reloj: ON</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="trivia-timer-wrapper" class="mt-4">
+                    <div class="flex justify-between text-xs font-semibold text-slate-500 mb-1">
+                        <span>Tiempo restante</span>
+                        <span id="trivia-seconds">20s</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="trivia-timer-bar" class="h-full bg-eco-600 transition-all duration-300" style="width: 100%"></div>
+                    </div>
+                </div>
+
+                <div id="trivia-question-area" class="mt-6 space-y-5">
+                    <div class="flex items-center gap-2">
+                        <span id="trivia-category" class="px-3 py-1 rounded-full bg-eco-100 text-eco-800 text-xs font-bold">Agua</span>
+                        <span id="trivia-counter" class="text-xs font-semibold text-slate-400">Pregunta 1</span>
+                    </div>
+
+                    <h3 id="trivia-question-text" class="font-display font-bold text-lg sm:text-xl text-slate-900 leading-snug">
+                        Cargando pregunta...
+                    </h3>
+
+                    <div id="trivia-options" class="grid grid-cols-1 gap-3">
+                        <!-- Opciones generadas por JS -->
+                    </div>
+
+                    <div id="trivia-feedback" class="hidden p-4 rounded-2xl border text-sm space-y-2">
+                        <div class="flex items-center gap-2 font-bold text-base" id="trivia-feedback-title"></div>
+                        <p id="trivia-feedback-text" class="text-slate-700 leading-relaxed"></p>
+                        <div class="pt-2">
+                            <button onclick="nextTriviaQuestion()" class="px-5 py-2.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white font-bold text-sm shadow transition flex items-center gap-2">
+                                <span>Siguiente Pregunta</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- VISTA 3: MÓDULO 2 - CLASIFICADOR DE RESIDUOS (5 CONTENEDORES)    -->
+        <!-- ============================================================== -->
+        <section id="view-sorting" class="view-section hidden">
+            <div class="surface-card rounded-3xl p-5 sm:p-8 shadow-sm space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-eco-700">Módulo 2 • Práctica</span>
+                        <h2 class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">Clasificador de Residuos</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">Arrastra el residuo o tócalo y elige uno de los 5 contenedores.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="px-3 py-1.5 rounded-xl bg-panther-950 text-eco-300 font-bold text-xs sm:text-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-stopwatch text-amber-400"></i>
+                            <span>Tiempo: <span id="sorting-timer">45s</span></span>
+                        </div>
+                        <button onclick="startSortingChallenge()" id="btn-sorting-rush" class="px-3 py-1.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white font-bold text-xs shadow-sm transition active:scale-95">
+                            <i class="fa-solid fa-play mr-1"></i> Reto 45s
+                        </button>
+                        <span class="px-3.5 py-2 rounded-xl bg-eco-100 text-eco-900 font-bold text-xs sm:text-sm">
+                            Clasificados: <span id="sorting-score">0</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Residuo Actual -->
+                <div class="flex flex-col items-center justify-center py-3">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Residuo por clasificar:</p>
+                    <div id="current-waste-card" draggable="true" onclick="toggleSelectWaste()" class="cursor-grab active:cursor-grabbing select-none w-56 sm:w-64 p-5 rounded-3xl bg-white border-2 border-slate-200 shadow-md flex flex-col items-center text-center gap-2 transition hover:border-eco-500">
+                        <div id="waste-icon" class="text-5xl mb-1">🧴</div>
+                        <span id="waste-name" class="font-display font-bold text-base text-slate-900">Botella de Agua PET</span>
+                        <span class="text-[11px] text-slate-400">Arrastra o toca y elige bote</span>
+                    </div>
+                </div>
+
+                <!-- 5 Contenedores Solicitados -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                    <!-- 1. Plásticos -->
+                    <div data-bin="plastico" onclick="handleBinDrop('plastico')" ondragover="allowDrop(event)" ondrop="dropOnBin(event, 'plastico')" class="bin-target cursor-pointer rounded-2xl p-4 bg-amber-50 hover:bg-amber-100 border-2 border-dashed border-amber-400 flex flex-col items-center text-center gap-2 transition transform hover:-translate-y-1">
+                        <div class="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center text-lg shadow">
+                            <i class="fa-solid fa-bottle-water"></i>
+                        </div>
+                        <span class="font-display font-bold text-sm text-amber-950">Plásticos</span>
+                        <span class="text-[11px] text-amber-700">Envases PET, bolsas</span>
+                    </div>
+
+                    <!-- 2. Papel y Cartón -->
+                    <div data-bin="papel" onclick="handleBinDrop('papel')" ondragover="allowDrop(event)" ondrop="dropOnBin(event, 'papel')" class="bin-target cursor-pointer rounded-2xl p-4 bg-sky-50 hover:bg-sky-100 border-2 border-dashed border-sky-400 flex flex-col items-center text-center gap-2 transition transform hover:-translate-y-1">
+                        <div class="w-11 h-11 rounded-2xl bg-sky-600 text-white flex items-center justify-center text-lg shadow">
+                            <i class="fa-solid fa-newspaper"></i>
+                        </div>
+                        <span class="font-display font-bold text-sm text-sky-950">Papel y Cartón</span>
+                        <span class="text-[11px] text-sky-700">Cuadernos, cajas</span>
+                    </div>
+
+                    <!-- 3. Orgánico -->
+                    <div data-bin="organico" onclick="handleBinDrop('organico')" ondragover="allowDrop(event)" ondrop="dropOnBin(event, 'organico')" class="bin-target cursor-pointer rounded-2xl p-4 bg-emerald-50 hover:bg-emerald-100 border-2 border-dashed border-emerald-500 flex flex-col items-center text-center gap-2 transition transform hover:-translate-y-1">
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-lg shadow">
+                            <i class="fa-solid fa-apple-whole"></i>
+                        </div>
+                        <span class="font-display font-bold text-sm text-emerald-950">Orgánico</span>
+                        <span class="text-[11px] text-emerald-700">Frutas, restos de poda</span>
+                    </div>
+
+                    <!-- 4. Vidrio y Metal -->
+                    <div data-bin="vidrio_metal" onclick="handleBinDrop('vidrio_metal')" ondragover="allowDrop(event)" ondrop="dropOnBin(event, 'vidrio_metal')" class="bin-target cursor-pointer rounded-2xl p-4 bg-teal-50 hover:bg-teal-100 border-2 border-dashed border-teal-500 flex flex-col items-center text-center gap-2 transition transform hover:-translate-y-1">
+                        <div class="w-11 h-11 rounded-2xl bg-teal-700 text-white flex items-center justify-center text-lg shadow">
+                            <i class="fa-solid fa-wine-bottle"></i>
+                        </div>
+                        <span class="font-display font-bold text-sm text-teal-950">Vidrio y Metal</span>
+                        <span class="text-[11px] text-teal-700">Frascos, latas</span>
+                    </div>
+
+                    <!-- 5. Electrónicos -->
+                    <div data-bin="electronico" onclick="handleBinDrop('electronico')" ondragover="allowDrop(event)" ondrop="dropOnBin(event, 'electronico')" class="bin-target col-span-2 sm:col-span-1 cursor-pointer rounded-2xl p-4 bg-panther-950/5 hover:bg-panther-950/10 border-2 border-dashed border-slate-700 flex flex-col items-center text-center gap-2 transition transform hover:-translate-y-1">
+                        <div class="w-11 h-11 rounded-2xl bg-panther-950 text-eco-400 flex items-center justify-center text-lg shadow">
+                            <i class="fa-solid fa-battery-half"></i>
+                        </div>
+                        <span class="font-display font-bold text-sm text-slate-900">Electrónicos</span>
+                        <span class="text-[11px] text-slate-600">Pilas, cables</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- VISTA 4: MISIONES CAMPUS + RETO FOTOGRÁFICO DE EVIDENCIA        -->
+        <!-- ============================================================== -->
+        <section id="view-missions" class="view-section hidden space-y-6">
+            <div class="surface-card rounded-3xl p-5 sm:p-8 shadow-sm max-w-4xl mx-auto space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-eco-700">Módulo 3 • Acción + Evidencia</span>
+                        <h2 class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">
+                            Misiones en <span id="missions-institute-name" class="text-eco-700">Inframor en acción 360</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-500">
+                            Completa una misión o adjunta una foto desde tu cámara/galería para ganar <strong>+15 pts bonus de evidencia</strong>.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="openCertificateModal()" class="px-3.5 py-2 rounded-xl bg-eco-600 hover:bg-eco-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-certificate"></i> Ver Certificado
+                        </button>
+                        <button onclick="resetDailyMissions()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                            <i class="fa-solid fa-rotate-right mr-1"></i> Reiniciar día
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Input de archivo oculto reutilizable para cámara o galería -->
+                <input type="file" id="mission-photo-input" accept="image/*" capture="environment" class="hidden" onchange="handleEvidencePhotoSelected(event)">
+
+                <div id="missions-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Misiones generadas por JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- PIE DE PÁGINA CON REDES SOCIALES OFICIALES -->
+    <footer class="mt-10 py-7 border-t border-emerald-200/80 bg-white/90 text-slate-600">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-5">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4 border-b border-slate-200/70 pb-5">
+                <div class="text-center md:text-left">
+                    <h3 class="font-display font-extrabold text-base text-slate-900 flex items-center justify-center md:justify-start gap-2">
+                        <i class="fa-solid fa-paw text-eco-700"></i>
+                        <span>Comunidad Oficial • <span id="footer-institute-name" class="text-eco-700">Inframor en acción 360</span></span>
+                    </h3>
+                    <p id="footer-institute-motto" class="text-xs text-slate-500 mt-0.5">"Educando hoy para un mañana sostenible"</p>
+                </div>
+                <div id="footer-social-cards" class="flex flex-wrap items-center justify-center gap-2">
+                    <!-- Tarjetas sociales en pie de página -->
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+                <p><strong>Desafío Ambiental</strong> • Proyecto Interactivo de Educación Ambiental</p>
+                <div class="flex items-center gap-4">
+                    <button onclick="openCertificateModal()" class="text-eco-700 hover:underline font-semibold">
+                        <i class="fa-solid fa-award mr-1"></i>Mi Certificado
+                    </button>
+                    <button onclick="resetAllProgress()" class="text-rose-600 hover:underline font-medium">
+                        Reiniciar mi puntaje
+                    </button>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ================================================================== -->
+    <!-- MODAL 1: INICIO DE SESIÓN / PERFIL CON CORREO PERSONAL Y SECCIÓN  -->
+    <!-- ================================================================== -->
+    <div id="profile-modal" class="fixed inset-0 z-50 hidden bg-panther-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-emerald-100 space-y-5 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-panther-950 text-eco-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-envelope-open-text"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-extrabold text-lg text-slate-900">Acceso con Correo Personal</h3>
+                        <p class="text-xs text-slate-500">Guarda tu perfil, tu sección y tu progreso en este equipo.</p>
+                    </div>
+                </div>
+                <button onclick="closeProfileModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="participant-profile-form" onsubmit="saveParticipantProfile(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                        Correo Personal (Gmail, Outlook, etc.) *
+                    </label>
+                    <input type="email" id="input-user-email" required placeholder="estudiante@gmail.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-eco-600 focus:ring-2 focus:ring-eco-200 outline-none text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                        Nombre o Apodo para tu Certificado *
+                    </label>
+                    <input type="text" id="input-user-name" required placeholder="Ej. Sofía Ramírez" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-eco-600 focus:ring-2 focus:ring-eco-200 outline-none text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                        Aula / Sección en el Instituto
+                    </label>
+                    <select id="input-user-section" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-eco-600 outline-none text-sm bg-white font-medium">
+                        <option value="Bachillerato • Sección A">Bachillerato • Sección A</option>
+                        <option value="Bachillerato • Sección B">Bachillerato • Sección B</option>
+                        <option value="Bachillerato • Sección C">Bachillerato • Sección C</option>
+                        <option value="Tercer Ciclo • 9.º Grado">Tercer Ciclo • 9.º Grado</option>
+                        <option value="Docentes y Equipo Eco">Docentes y Equipo Eco</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeProfileModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white font-bold text-sm shadow flex items-center gap-2">
+                        <i class="fa-solid fa-check"></i>
+                        <span>Entrar y Guardar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- MODAL 2: CONFIGURACIÓN DEL INSTITUTO Y REDES SOCIALES              -->
+    <!-- ================================================================== -->
+    <div id="config-modal" class="fixed inset-0 z-50 hidden bg-panther-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-emerald-100 space-y-5 my-auto max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-panther-950 text-eco-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-school-flag"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-extrabold text-lg text-slate-900">Instituto y Redes Sociales</h3>
+                        <p class="text-xs text-slate-500">Actualiza los canales oficiales de tu institución.</p>
+                    </div>
+                </div>
+                <button onclick="closeConfigModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="institute-config-form" onsubmit="saveInstituteConfig(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                        Nombre del Instituto o Proyecto *
+                    </label>
+                    <input type="text" id="input-institute-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-eco-600 outline-none text-sm font-medium">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                        Lema Ambiental
+                    </label>
+                    <input type="text" id="input-institute-motto" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-eco-600 outline-none text-xs">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                        URL de Imagen del Logo (opcional; si se deja vacío se usa la Pantera Negra Eco)
+                    </label>
+                    <input type="text" id="input-logo-url" placeholder="https://..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-eco-600 outline-none text-xs">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <label class="text-xs font-semibold text-slate-600 flex items-center gap-1.5 mb-1">
+                            <i class="fa-brands fa-facebook text-blue-600"></i> Facebook
+                        </label>
+                        <input type="text" id="input-facebook" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-600 flex items-center gap-1.5 mb-1">
+                            <i class="fa-brands fa-instagram text-pink-600"></i> Instagram
+                        </label>
+                        <input type="text" id="input-instagram" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-600 flex items-center gap-1.5 mb-1">
+                            <i class="fa-brands fa-tiktok text-slate-900"></i> TikTok
+                        </label>
+                        <input type="text" id="input-tiktok" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-600 flex items-center gap-1.5 mb-1">
+                            <i class="fa-brands fa-youtube text-red-600"></i> YouTube
+                        </label>
+                        <input type="text" id="input-youtube" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-600 flex items-center gap-1.5 mb-1">
+                            <i class="fa-brands fa-x-twitter text-slate-800"></i> X (Twitter)
+                        </label>
+                        <input type="text" id="input-twitter" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-600 flex items-center gap-1.5 mb-1">
+                            <i class="fa-solid fa-globe text-emerald-600"></i> Sitio Web
+                        </label>
+                        <input type="text" id="input-website" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeConfigModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-eco-600 hover:bg-eco-700 text-white font-bold text-sm shadow flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Guardar</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- MODAL 3: CERTIFICADO / TARJETA DE LOGRO AMBIENTAL                  -->
+    <!-- ================================================================== -->
+    <div id="certificate-modal" class="fixed inset-0 z-50 hidden bg-panther-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-emerald-100 space-y-5 my-auto">
+            <div class="flex items-center justify-between">
+                <h3 class="font-display font-extrabold text-lg text-slate-900">Certificado de Logro Ambiental</h3>
+                <button onclick="closeCertificateModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="rounded-3xl bg-gradient-to-br from-panther-950 via-panther-850 to-eco-800 p-6 text-white shadow-xl relative overflow-hidden text-center space-y-3 border border-eco-500/40">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-eco-500/20 text-eco-300 text-xs font-bold">
+                    <i class="fa-solid fa-paw"></i>
+                    <span id="cert-institute-name">Inframor en acción 360</span>
+                </div>
+
+                <div>
+                    <p class="text-[11px] uppercase tracking-widest text-slate-300 font-semibold">Participante</p>
+                    <h4 id="cert-user-name" class="font-display font-extrabold text-xl text-white">Participante Invitado</h4>
+                    <p id="cert-user-meta" class="text-xs text-eco-300 font-medium mt-0.5">
+                        Bachillerato • Sección A • Correo no registrado
+                    </p>
+                </div>
+
+                <div class="py-2 px-3 rounded-2xl bg-white/10 border border-white/10">
+                    <span class="text-[10px] uppercase tracking-wider text-eco-200 block">Rango Alcanzado</span>
+                    <strong id="cert-level-name" class="font-display font-extrabold text-lg text-eco-300">Semilla Curiosa</strong>
+                </div>
+
+                <div class="bg-black/35 rounded-2xl py-2.5 px-3 flex justify-around text-xs">
+                    <div>
+                        <span class="block text-slate-300">Eco-Puntos</span>
+                        <strong id="cert-points" class="text-base font-extrabold text-eco-300">0</strong>
+                    </div>
+                    <div class="border-l border-white/15"></div>
+                    <div>
+                        <span class="block text-slate-300">Misiones</span>
+                        <strong id="cert-missions" class="text-base font-extrabold text-white">0/6</strong>
+                    </div>
+                    <div class="border-l border-white/15"></div>
+                    <div>
+                        <span class="block text-slate-300">Evidencias</span>
+                        <strong id="cert-evidence" class="text-base font-extrabold text-white">0</strong>
+                    </div>
+                </div>
+
+                <p id="cert-hashtags" class="text-[11px] font-semibold text-eco-300 pt-1">
+                    #Inframorenacción360 #INFRAMOR #DesafíoAmbiental
+                </p>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="block text-xs font-bold text-slate-600">Texto listo para copiar y compartir:</label>
+                <textarea id="cert-share-text" rows="3" readonly class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 resize-none outline-none"></textarea>
+            </div>
+
+            <div class="flex gap-2">
+                <button onclick="copyCertificateText()" class="flex-1 py-2.5 px-4 rounded-xl bg-eco-600 hover:bg-eco-700 text-white font-bold text-sm shadow flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-copy"></i> Copiar Texto
+                </button>
+                <button onclick="closeCertificateModal()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. CLAVES DE ALMACENAMIENTO Y ESTADO INICIAL
+        const STORAGE_CONFIG = 'inframor_360_config_v3';
+        const STORAGE_PROFILE = 'inframor_360_profile_v3';
+        const STORAGE_PROGRESS = 'inframor_360_progress_v3';
+
+        const defaultConfig = {
+            name: 'Inframor en acción 360',
+            motto: '"Educando hoy para un mañana sostenible"',
+            logoUrl: '',
+            socials: {
+                facebook: 'https://www.facebook.com/share/1DWPamQRUc/',
+                instagram: 'https://www.instagram.com/explore/tags/inframorenaccion360/',
+                tiktok: 'https://www.tiktok.com/search?q=Inframor%20en%20accion%20360',
+                youtube: '',
+                twitter: '',
+                website: ''
+            }
+        };
+
+        const defaultProfile = {
+            email: '',
+            name: 'Participante Invitado',
+            section: 'Bachillerato • Sección A'
+        };
+
+        const defaultProgress = {
+            points: 0,
+            triviaAnswered: 0,
+            triviaStreak: 0,
+            sortedCount: 0,
+            completedMissions: [],
+            evidences: [] // { missionId, missionTitle, dataUrl, date }
+        };
+
+        // Puntos base de aulas para que la competencia en la expo sea visible desde el inicio
+        const baseSections = [
+            { name: 'Bachillerato • Sección A', basePoints: 140 },
+            { name: 'Bachillerato • Sección B', basePoints: 115 },
+            { name: 'Bachillerato • Sección C', basePoints: 95 },
+            { name: 'Tercer Ciclo • 9.º Grado', basePoints: 80 },
+            { name: 'Docentes y Equipo Eco', basePoints: 160 }
+        ];
+
+        function safeLoad(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? { ...fallback, ...JSON.parse(raw) } : { ...fallback };
+            } catch (e) {
+                return { ...fallback };
+            }
+        }
+
+        let instituteConfig = safeLoad(STORAGE_CONFIG, defaultConfig);
+        if (!instituteConfig.socials) instituteConfig.socials = { ...defaultConfig.socials };
+
+        let participantProfile = safeLoad(STORAGE_PROFILE, defaultProfile);
+        let userProgress = safeLoad(STORAGE_PROGRESS, defaultProgress);
+        if (!Array.isArray(userProgress.completedMissions)) userProgress.completedMissions = [];
+        if (!Array.isArray(userProgress.evidences)) userProgress.evidences = [];
+
+        // 2. CATÁLOGO DE NIVELES, INSIGNIAS, TRIVIA, RESIDUOS Y MISIONES
+        const levels = [
+            { name: 'Semilla Curiosa', min: 0, max: 100 },
+            { name: 'Brote Activo', min: 100, max: 250 },
+            { name: 'Pantera Guardiana', min: 250, max: 500 },
+            { name: 'Embajador Ambiental 360', min: 500, max: 1000 }
+        ];
+
+        const badgesData = [
+            { id: 'first_step', title: 'Huella Inicial', desc: 'Suma al menos 20 eco-puntos', icon: 'fa-paw', color: 'text-emerald-700 bg-emerald-100', check: (p) => p.points >= 20 },
+            { id: 'eco_genius', title: 'Mente Verde', desc: 'Responde 5 preguntas de trivia', icon: 'fa-lightbulb', color: 'text-amber-700 bg-amber-100', check: (p) => p.triviaAnswered >= 5 },
+            { id: 'master_sorter', title: 'Clasificador Ágil', desc: 'Clasifica 8 residuos en los 5 botes', icon: 'fa-recycle', color: 'text-teal-700 bg-teal-100', check: (p) => p.sortedCount >= 8 },
+            { id: 'photo_hero', title: 'Evidencia Real', desc: 'Sube 1 foto de misión en el campus', icon: 'fa-camera-retro', color: 'text-slate-900 bg-emerald-200', check: (p) => p.evidences.length >= 1 }
+        ];
+
+        const triviaQuestions = [
+            {
+                category: 'Agua y Campus',
+                question: '¿Qué acción ayuda más a ahorrar agua durante la jornada escolar?',
+                options: ['Dejar el grifo goteando tras lavarte las manos', 'Cerrar bien las llaves y reportar fugas en baños', 'Lavar una sola hoja con mucha agua', 'Regar plantas al mediodía con chorro fuerte'],
+                correct: 1,
+                explanation: 'Reportar fugas y cerrar bien los grifos evita desperdiciar cientos de litros diarios en las instalaciones escolares.'
+            },
+            {
+                category: 'Separación de Residuos',
+                question: '¿Dónde corresponde depositar una lata de refresco o un frasco de vidrio limpio?',
+                options: ['Vidrio y Metal', 'Orgánico', 'Electrónicos', 'Papel y Cartón'],
+                correct: 0,
+                explanation: 'El contenedor de Vidrio y Metal agrupa envases metálicos y de vidrio aptos para reciclaje.'
+            },
+            {
+                category: 'Residuos Electrónicos',
+                question: '¿Por qué las pilas usadas no deben mezclarse con la basura común?',
+                options: ['Porque ocupan mucho espacio', 'Porque contienen metales pesados que contaminan suelo y agua', 'Porque se disuelven con la lluvia', 'Porque no son de plástico'],
+                correct: 1,
+                explanation: 'Las pilas y baterías requieren disposición especial para evitar filtraciones tóxicas al ambiente.'
+            },
+            {
+                category: 'Energía en el Aula',
+                question: 'Al terminar la clase o salir del aula, ¿qué práctica reduce el consumo eléctrico?',
+                options: ['Dejar luces y ventiladores encendidos', 'Apagar luces, proyector y desconectar cargadores en desuso', 'Subir el brillo de todas las pantallas al máximo', 'Abrir ventanas con el aire encendido'],
+                correct: 1,
+                explanation: 'Apagar equipos y desconectar cargadores elimina el consumo innecesario cuando nadie usa el espacio.'
+            },
+            {
+                category: 'Economía Circular',
+                question: '¿Cuál es el primer paso de las 3R para disminuir residuos en el instituto?',
+                options: ['Reducir lo que consumimos y evitamos desechables', 'Quemar los residuos en el patio', 'Acumular botellas sin reciclar', 'Comprar más envases de un solo uso'],
+                correct: 0,
+                explanation: 'Reducir desde el origen —como usar termo reutilizable— es la medida más efectiva para generar menos basura.'
+            }
+        ];
+
+        const wasteItems = [
+            { name: 'Botella de Agua PET', icon: '🧴', bin: 'plastico' },
+            { name: 'Bolsa Plástica Limpia', icon: '🛍️', bin: 'plastico' },
+            { name: 'Cuaderno Usado', icon: '📓', bin: 'papel' },
+            { name: 'Caja de Cartón', icon: '📦', bin: 'papel' },
+            { name: 'Cáscara de Banano', icon: '🍌', bin: 'organico' },
+            { name: 'Restos de Fruta', icon: '🍎', bin: 'organico' },
+            { name: 'Frasco de Vidrio', icon: '🫙', bin: 'vidrio_metal' },
+            { name: 'Lata de Aluminio', icon: '🥫', bin: 'vidrio_metal' },
+            { name: 'Pilas Gastadas', icon: '🔋', bin: 'electronico' },
+            { name: 'Cable o Auricular Dañado', icon: '🔌', bin: 'electronico' }
+        ];
+
+        const dailyMissions = [
+            { id: 'm1', title: 'Termo reutilizable en clase', desc: 'Usa tu botella o termo reutilizable en lugar de envases desechables.', points: 25, bonusPhoto: 15, icon: 'fa-bottle-water' },
+            { id: 'm2', title: 'Aula sin luces innecesarias', desc: 'Apaga luces y equipos al salir del salón o laboratorio.', points: 20, bonusPhoto: 15, icon: 'fa-lightbulb' },
+            { id: 'm3', title: 'Separación en el patio', desc: 'Clasifica tus residuos en el contenedor correspondiente del instituto.', points: 25, bonusPhoto: 15, icon: 'fa-recycle' },
+            { id: 'm4', title: 'Hojas aprovechadas al 100%', desc: 'Reutiliza páginas o papel en blanco para borradores y esquemas.', points: 15, bonusPhoto: 15, icon: 'fa-file-lines' },
+            { id: 'm5', title: 'Cuidado del agua y zonas verdes', desc: 'Protege plantas y evita desperdicio de agua en lavamanos.', points: 20, bonusPhoto: 15, icon: 'fa-seedling' },
+            { id: 'm6', title: 'Difusión Inframor en acción 360', desc: 'Comparte el reto o tu certificado con la comunidad educativa.', points: 30, bonusPhoto: 15, icon: 'fa-share-nodes' }
+        ];
+
+        // Estado temporal de sesión de juego
+        let currentQuestionIdx = 0;
+        let triviaAnsweredCurrent = false;
+        let timerEnabled = true;
+        let timerInterval = null;
+        let secondsLeft = 20;
+
+        let currentWaste = null;
+        let wasteSelected = false;
+        let sortingTimerInterval = null;
+        let sortingSecondsLeft = 45;
+        let sortingRushActive = false;
+
+        let pendingPhotoMission = null;
+
+        // 3. ARRANQUE INICIAL
+        window.addEventListener('DOMContentLoaded', () => {
+            applyConfigUI();
+            applyProfileUI();
+            updateAllUI();
+            loadTriviaQuestion();
+            loadNextWasteItem();
+            renderMissions();
+        });
+
+        // 4. PERFIL Y CORREO PERSONAL
+        function openProfileModal() {
+            document.getElementById('input-user-email').value = participantProfile.email || '';
+            document.getElementById('input-user-name').value = participantProfile.name === 'Participante Invitado' ? '' : participantProfile.name;
+            document.getElementById('input-user-section').value = participantProfile.section || 'Bachillerato • Sección A';
+            document.getElementById('profile-modal').classList.remove('hidden');
+        }
+
+        function closeProfileModal() {
+            document.getElementById('profile-modal').classList.add('hidden');
+        }
+
+        function saveParticipantProfile(e) {
+            e.preventDefault();
+            const email = document.getElementById('input-user-email').value.trim();
+            const name = document.getElementById('input-user-name').value.trim();
+            const section = document.getElementById('input-user-section').value;
+
+            if (!email || !name) return;
+
+            participantProfile = { email, name, section };
+            try {
+                localStorage.setItem(STORAGE_PROFILE, JSON.stringify(participantProfile));
+            } catch (err) {
+                // Ignorar error de cuota si el navegador restringe almacenamiento
+            }
+
+            applyProfileUI();
+            renderLeaderboard();
+            closeProfileModal();
+            showToast(`¡Bienvenido/a, ${name}! Perfil vinculado a ${email}.`, 'success');
+        }
+
+        function signOutParticipant() {
+            participantProfile = { ...defaultProfile };
+            try {
+                localStorage.setItem(STORAGE_PROFILE, JSON.stringify(participantProfile));
+            } catch (err) {}
+            applyProfileUI();
+            renderLeaderboard();
+            showToast('Sesión de correo personal cerrada.', 'info');
+        }
+
+        function applyProfileUI() {
+            const hasEmail = Boolean(participantProfile.email && participantProfile.email.trim());
+            document.getElementById('participant-display-name').textContent = participantProfile.name || 'Participante Invitado';
+            document.getElementById('participant-section-badge').textContent = participantProfile.section || 'Bachillerato • Sección A';
+            document.getElementById('leaderboard-user-section').textContent = participantProfile.section || 'Bachillerato • Sección A';
+
+            if (hasEmail) {
+                document.getElementById('participant-email-text').textContent = `Correo conectado: ${participantProfile.email}`;
+                document.getElementById('header-user-pill').textContent = participantProfile.name || participantProfile.email;
+                document.getElementById('profile-action-label').textContent = 'Editar Correo';
+                document.getElementById('btn-sign-out').classList.remove('hidden');
+            } else {
+                document.getElementById('participant-email-text').textContent = 'Ingresa tu correo personal (Gmail/Outlook) para guardar tu progreso y competir por tu aula.';
+                document.getElementById('header-user-pill').textContent = 'Ingresar Correo';
+                document.getElementById('profile-action-label').textContent = 'Correo Personal';
+                document.getElementById('btn-sign-out').classList.add('hidden');
+            }
+        }
+
+        // 5. CONFIGURACIÓN DEL INSTITUTO Y REDES SOCIALES
+        function formatSocialUrl(platform, value) {
+            if (!value || !value.trim()) return null;
+            const clean = value.trim();
+            if (clean.startsWith('http://') || clean.startsWith('https://')) return clean;
+            const handle = clean.replace(/^@/, '');
+            switch (platform) {
+                case 'facebook': return `https://facebook.com/${handle}`;
+                case 'instagram': return `https://instagram.com/${handle}`;
+                case 'tiktok': return `https://tiktok.com/@${handle}`;
+                case 'youtube': return `https://youtube.com/@${handle}`;
+                case 'twitter': return `https://x.com/${handle}`;
+                case 'website': return `https://${clean}`;
+                default: return clean;
+            }
+        }
+
+        function applyConfigUI() {
+            const name = instituteConfig.name || 'Inframor en acción 360';
+            const motto = instituteConfig.motto || '"Educando hoy para un mañana sostenible"';
+
+            document.getElementById('header-institute-name').textContent = name;
+            document.getElementById('banner-institute-name').textContent = name;
+            document.getElementById('hero-institute-name').textContent = name;
+            document.getElementById('missions-institute-name').textContent = name;
+            document.getElementById('footer-institute-name').textContent = name;
+            document.getElementById('footer-institute-motto').textContent = motto;
+
+            const logoImg = document.getElementById('header-logo-img');
+            const pantherSvg = document.getElementById('header-panther-svg');
+            if (instituteConfig.logoUrl && instituteConfig.logoUrl.trim()) {
+                logoImg.src = instituteConfig.logoUrl.trim();
+                logoImg.classList.remove('hidden');
+                pantherSvg.classList.add('hidden');
+                logoImg.onerror = () => {
+                    logoImg.classList.add('hidden');
+                    pantherSvg.classList.remove('hidden');
+                };
+            } else {
+                logoImg.classList.add('hidden');
+                pantherSvg.classList.remove('hidden');
+            }
+
+            renderSocialLinks();
+        }
+
+        function renderSocialLinks() {
+            const topContainer = document.getElementById('social-links-container');
+            const footerContainer = document.getElementById('footer-social-cards');
+            topContainer.innerHTML = '';
+            if (footerContainer) footerContainer.innerHTML = '';
+
+            const platforms = [
+                { key: 'facebook', label: 'Facebook', icon: 'fa-brands fa-facebook-f', cls: 'bg-blue-600 hover:bg-blue-700 text-white' },
+                { key: 'instagram', label: 'Instagram', icon: 'fa-brands fa-instagram', cls: 'bg-pink-600 hover:bg-pink-700 text-white' },
+                { key: 'tiktok', label: 'TikTok', icon: 'fa-brands fa-tiktok', cls: 'bg-panther-950 hover:bg-panther-850 text-white' },
+                { key: 'youtube', label: 'YouTube', icon: 'fa-brands fa-youtube', cls: 'bg-red-600 hover:bg-red-700 text-white' },
+                { key: 'twitter', label: 'X', icon: 'fa-brands fa-x-twitter', cls: 'bg-slate-800 hover:bg-slate-900 text-white' },
+                { key: 'website', label: 'Web', icon: 'fa-solid fa-globe', cls: 'bg-eco-700 hover:bg-eco-800 text-white' }
+            ];
+
+            let count = 0;
+            platforms.forEach(p => {
+                const url = formatSocialUrl(p.key, instituteConfig.socials[p.key]);
+                if (url) {
+                    count++;
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.className = `px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95 ${p.cls}`;
+                    a.innerHTML = `<i class="${p.icon}"></i><span>${p.label}</span>`;
+                    topContainer.appendChild(a);
+
+                    if (footerContainer) {
+                        const fCard = document.createElement('a');
+                        fCard.href = url;
+                        fCard.target = '_blank';
+                        fCard.rel = 'noopener noreferrer';
+                        fCard.className = `px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition ${p.cls}`;
+                        fCard.innerHTML = `<i class="${p.icon}"></i><span>${p.label}</span>`;
+                        footerContainer.appendChild(fCard);
+                    }
+                }
+            });
+
+            if (count === 0) {
+                topContainer.innerHTML = `<button onclick="openConfigModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold">+ Añadir redes</button>`;
+            }
+        }
+
+        function openConfigModal() {
+            document.getElementById('input-institute-name').value = instituteConfig.name || '';
+            document.getElementById('input-institute-motto').value = instituteConfig.motto || '';
+            document.getElementById('input-logo-url').value = instituteConfig.logoUrl || '';
+            document.getElementById('input-facebook').value = instituteConfig.socials.facebook || '';
+            document.getElementById('input-instagram').value = instituteConfig.socials.instagram || '';
+            document.getElementById('input-tiktok').value = instituteConfig.socials.tiktok || '';
+            document.getElementById('input-youtube').value = instituteConfig.socials.youtube || '';
+            document.getElementById('input-twitter').value = instituteConfig.socials.twitter || '';
+            document.getElementById('input-website').value = instituteConfig.socials.website || '';
+            document.getElementById('config-modal').classList.remove('hidden');
+        }
+
+        function closeConfigModal() {
+            document.getElementById('config-modal').classList.add('hidden');
+        }
+
+        function saveInstituteConfig(e) {
+            e.preventDefault();
+            const name = document.getElementById('input-institute-name').value.trim();
+            if (!name) return;
+
+            instituteConfig = {
+                name,
+                motto: document.getElementById('input-institute-motto').value.trim() || '"Educando hoy para un mañana sostenible"',
+                logoUrl: document.getElementById('input-logo-url').value.trim(),
+                socials: {
+                    facebook: document.getElementById('input-facebook').value.trim(),
+                    instagram: document.getElementById('input-instagram').value.trim(),
+                    tiktok: document.getElementById('input-tiktok').value.trim(),
+                    youtube: document.getElementById('input-youtube').value.trim(),
+                    twitter: document.getElementById('input-twitter').value.trim(),
+                    website: document.getElementById('input-website').value.trim()
+                }
+            };
+
+            try {
+                localStorage.setItem(STORAGE_CONFIG, JSON.stringify(instituteConfig));
+            } catch (err) {}
+
+            applyConfigUI();
+            closeConfigModal();
+            showToast('Configuración del instituto y redes guardada.', 'success');
+        }
+
+        // 6. NAVEGACIÓN DE PESTAÑAS
+        function switchTab(tabName) {
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-eco-600', 'text-white', 'border-eco-600');
+                btn.classList.add('bg-white', 'text-slate-700', 'border-slate-200');
+            });
+
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('bg-white', 'text-slate-700', 'border-slate-200');
+            activeBtn.classList.add('bg-eco-600', 'text-white', 'border-eco-600');
+
+            if (tabName === 'trivia') {
+                startTriviaTimer();
+            } else {
+                clearInterval(timerInterval);
+            }
+        }
+
+        // 7. PUNTOS, NIVELES, TABLA DE AULAS Y EVIDENCIAS
+        function getCurrentLevel(pts) {
+            for (let i = levels.length - 1; i >= 0; i--) {
+                if (pts >= levels[i].min) return levels[i];
+            }
+            return levels[0];
+        }
+
+        function addPoints(amount, reason) {
+            const prevLevel = getCurrentLevel(userProgress.points).name;
+            userProgress.points = Math.max(0, userProgress.points + amount);
+            saveProgress();
+            updateAllUI();
+
+            const nextLevel = getCurrentLevel(userProgress.points).name;
+            if (nextLevel !== prevLevel) {
+                triggerConfetti();
+                showToast(`¡Nuevo rango: ${nextLevel}! (+${amount} pts)`, 'success');
+            } else if (reason) {
+                showToast(`+${amount} Eco-Puntos • ${reason}`, 'success');
+            }
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_PROGRESS, JSON.stringify(userProgress));
+            } catch (err) {
+                // Si el almacenamiento está lleno por fotos grandes, conservar progreso sin fotos pesadas
+                const slimProgress = { ...userProgress, evidences: userProgress.evidences.slice(0, 2) };
+                try {
+                    localStorage.setItem(STORAGE_PROGRESS, JSON.stringify(slimProgress));
+                } catch (e2) {}
+            }
+        }
+
+        function updateAllUI() {
+            const pts = userProgress.points;
+            document.getElementById('header-points').textContent = pts;
+            document.getElementById('dash-points').textContent = pts;
+            document.getElementById('trivia-streak').textContent = userProgress.triviaStreak;
+            document.getElementById('sorting-score').textContent = userProgress.sortedCount;
+
+            const currentLvl = getCurrentLevel(pts);
+            document.getElementById('dash-level-name').textContent = currentLvl.name;
+
+            const nextIdx = levels.findIndex(l => l.name === currentLvl.name) + 1;
+            if (nextIdx < levels.length) {
+                const nextLvl = levels[nextIdx];
+                const range = nextLvl.min - currentLvl.min;
+                const progressInLvl = pts - currentLvl.min;
+                const pct = Math.min(100, Math.max(0, Math.round((progressInLvl / range) * 100)));
+                document.getElementById('dash-next-level-pts').textContent = nextLvl.min;
+                document.getElementById('dash-progress-bar').style.width = `${pct}%`;
+                document.getElementById('dash-next-level-hint').textContent = `Te faltan ${nextLvl.min - pts} puntos para ascender a ${nextLvl.name}.`;
+            } else {
+                document.getElementById('dash-next-level-pts').textContent = 'MÁX';
+                document.getElementById('dash-progress-bar').style.width = '100%';
+                document.getElementById('dash-next-level-hint').textContent = '¡Alcanzaste el máximo nivel de Inframor en acción 360!';
+            }
+
+            renderLeaderboard();
+            renderEvidenceGallery();
+            renderBadges();
+        }
+
+        function renderLeaderboard() {
+            const container = document.getElementById('sections-leaderboard');
+            container.innerHTML = '';
+
+            const userSec = participantProfile.section || 'Bachillerato • Sección A';
+            const rows = baseSections.map(sec => ({
+                name: sec.name,
+                totalPoints: sec.basePoints + (sec.name === userSec ? userProgress.points : 0),
+                isUserSection: sec.name === userSec
+            }));
+
+            rows.sort((a, b) => b.totalPoints - a.totalPoints);
+            const maxPts = Math.max(1, rows[0].totalPoints);
+
+            rows.forEach((row, idx) => {
+                const widthPct = Math.min(100, Math.round((row.totalPoints / maxPts) * 100));
+                const div = document.createElement('div');
+                div.className = `p-3 rounded-2xl border transition ${
+                    row.isUserSection
+                        ? 'bg-eco-50 border-eco-400 shadow-sm'
+                        : 'bg-white border-slate-100'
+                }`;
+                div.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 text-xs sm:text-sm mb-1.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-6 h-6 rounded-lg font-extrabold text-xs flex items-center justify-center shrink-0 ${
+                                idx === 0 ? 'bg-panther-950 text-eco-300' : 'bg-slate-100 text-slate-700'
+                            }">${idx + 1}</span>
+                            <span class="font-bold text-slate-900 truncate">${row.name}</span>
+                            ${row.isUserSection ? '<span class="px-2 py-0.5 rounded-full bg-eco-600 text-white text-[10px] font-bold shrink-0">Tu Aula</span>' : ''}
+                        </div>
+                        <span class="font-display font-extrabold text-eco-800 shrink-0">${row.totalPoints} pts</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full ${row.isUserSection ? 'bg-eco-600' : 'bg-slate-400'} rounded-full transition-all duration-500" style="width: ${widthPct}%"></div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function renderEvidenceGallery() {
+            const gallery = document.getElementById('evidence-gallery-preview');
+            const badge = document.getElementById('evidence-count-badge');
+            badge.textContent = `${userProgress.evidences.length} ${userProgress.evidences.length === 1 ? 'foto' : 'fotos'}`;
+            gallery.innerHTML = '';
+
+            if (userProgress.evidences.length === 0) {
+                gallery.innerHTML = `
+                    <div class="col-span-2 p-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 text-center space-y-1">
+                        <i class="fa-solid fa-image text-slate-400 text-xl"></i>
+                        <p class="text-xs font-semibold text-slate-600">Aún no hay evidencias fotográficas</p>
+                        <p class="text-[11px] text-slate-400">Toma o elige una foto en Misiones del Campus para sumar +15 pts.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            userProgress.evidences.slice(0, 4).forEach(ev => {
+                const card = document.createElement('div');
+                card.className = 'rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs';
+                card.innerHTML = `
+                    <img src="${ev.dataUrl}" alt="${ev.missionTitle}" class="w-full h-24 object-cover" onerror="this.src='https://placehold.co/300x160/ecfdf5/047857?text=Evidencia+Eco'">
+                    <div class="p-2">
+                        <p class="text-[11px] font-bold text-slate-800 truncate">${ev.missionTitle}</p>
+                        <p class="text-[10px] text-eco-700 font-semibold">${ev.date || 'Hoy'} • +15 pts</p>
+                    </div>
+                `;
+                gallery.appendChild(card);
+            });
+        }
+
+        function renderBadges() {
+            const grid = document.getElementById('badges-grid');
+            grid.innerHTML = '';
+            let unlocked = 0;
+
+            badgesData.forEach(b => {
+                const isUnlocked = b.check(userProgress);
+                if (isUnlocked) unlocked++;
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-2xl border flex flex-col items-center text-center gap-2 transition ${
+                    isUnlocked ? 'bg-white border-eco-300 shadow-xs' : 'bg-slate-50/70 border-slate-200 opacity-55 grayscale'
+                }`;
+                card.innerHTML = `
+                    <div class="w-11 h-11 rounded-2xl ${b.color} flex items-center justify-center text-lg">
+                        <i class="fa-solid ${b.icon}"></i>
+                    </div>
+                    <h4 class="font-display font-bold text-xs sm:text-sm text-slate-900">${b.title}</h4>
+                    <p class="text-[11px] text-slate-500 leading-tight">${b.desc}</p>
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        isUnlocked ? 'bg-eco-100 text-eco-800' : 'bg-slate-200 text-slate-500'
+                    }">${isUnlocked ? 'Lograda' : 'Bloqueada'}</span>
+                `;
+                grid.appendChild(card);
+            });
+
+            document.getElementById('badges-count').textContent = `${unlocked} / ${badgesData.length}`;
+        }
+
+        // 8. LÓGICA DE TRIVIA
+        function loadTriviaQuestion() {
+            triviaAnsweredCurrent = false;
+            const q = triviaQuestions[currentQuestionIdx % triviaQuestions.length];
+
+            document.getElementById('trivia-category').textContent = q.category;
+            document.getElementById('trivia-counter').textContent = `Pregunta ${(currentQuestionIdx % triviaQuestions.length) + 1} de ${triviaQuestions.length}`;
+            document.getElementById('trivia-question-text').textContent = q.question;
+            document.getElementById('trivia-feedback').classList.add('hidden');
+
+            const optionsBox = document.getElementById('trivia-options');
+            optionsBox.innerHTML = '';
+
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'trivia-opt-btn w-full text-left p-3.5 sm:p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-eco-500 hover:bg-eco-50/50 font-semibold text-sm text-slate-800 transition flex items-center gap-3';
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">
+                        ${String.fromCharCode(65 + idx)}
+                    </span>
+                    <span>${opt}</span>
+                `;
+                btn.onclick = () => selectTriviaOption(idx);
+                optionsBox.appendChild(btn);
+            });
+
+            if (!document.getElementById('view-trivia').classList.contains('hidden')) {
+                startTriviaTimer();
+            }
+        }
+
+        function startTriviaTimer() {
+            clearInterval(timerInterval);
+            const wrapper = document.getElementById('trivia-timer-wrapper');
+            if (!timerEnabled) {
+                wrapper.classList.add('hidden');
+                return;
+            }
+            wrapper.classList.remove('hidden');
+            secondsLeft = 20;
+            updateTimerBar();
+
+            timerInterval = setInterval(() => {
+                if (triviaAnsweredCurrent) {
+                    clearInterval(timerInterval);
+                    return;
+                }
+                secondsLeft--;
+                updateTimerBar();
+                if (secondsLeft <= 0) {
+                    clearInterval(timerInterval);
+                    selectTriviaOption(-1);
+                }
+            }, 1000);
+        }
+
+        function updateTimerBar() {
+            document.getElementById('trivia-seconds').textContent = `${secondsLeft}s`;
+            const pct = (secondsLeft / 20) * 100;
+            const bar = document.getElementById('trivia-timer-bar');
+            bar.style.width = `${pct}%`;
+            bar.className = `h-full transition-all duration-300 ${secondsLeft <= 5 ? 'bg-rose-500' : 'bg-eco-600'}`;
+        }
+
+        function toggleTriviaTimer() {
+            timerEnabled = !timerEnabled;
+            document.getElementById('timer-status-text').textContent = timerEnabled ? 'Reloj: ON' : 'Reloj: OFF';
+            if (timerEnabled && !triviaAnsweredCurrent) {
+                startTriviaTimer();
+            } else {
+                clearInterval(timerInterval);
+                document.getElementById('trivia-timer-wrapper').classList.add('hidden');
+            }
+        }
+
+        function selectTriviaOption(selectedIdx) {
+            if (triviaAnsweredCurrent) return;
+            triviaAnsweredCurrent = true;
+            clearInterval(timerInterval);
+
+            const q = triviaQuestions[currentQuestionIdx % triviaQuestions.length];
+            const buttons = document.querySelectorAll('.trivia-opt-btn');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === q.correct) {
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                    btn.classList.add('border-emerald-600', 'bg-emerald-50', 'text-emerald-950');
+                } else if (idx === selectedIdx) {
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                    btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-950');
+                }
+            });
+
+            const box = document.getElementById('trivia-feedback');
+            const title = document.getElementById('trivia-feedback-title');
+            const text = document.getElementById('trivia-feedback-text');
+
+            box.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-rose-50', 'border-rose-200');
+
+            if (selectedIdx === q.correct) {
+                userProgress.triviaAnswered++;
+                userProgress.triviaStreak++;
+                const pts = userProgress.triviaStreak >= 3 ? 25 : 15;
+                addPoints(pts, 'Respuesta correcta en Trivia');
+                box.classList.add('bg-emerald-50', 'border-emerald-200');
+                title.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600"></i> <span class="text-emerald-900">¡Muy bien! (+${pts} pts)</span>`;
+            } else {
+                userProgress.triviaStreak = 0;
+                saveProgress();
+                updateAllUI();
+                box.classList.add('bg-rose-50', 'border-rose-200');
+                title.innerHTML = `<i class="fa-solid fa-circle-info text-rose-600"></i> <span class="text-rose-900">${selectedIdx === -1 ? '¡Tiempo agotado!' : 'Revisa este dato:'}</span>`;
+            }
+            text.textContent = q.explanation;
+        }
+
+        function nextTriviaQuestion() {
+            currentQuestionIdx++;
+            loadTriviaQuestion();
+        }
+
+        // 9. LÓGICA DEL CLASIFICADOR DE RESIDUOS (5 CONTENEDORES + RETO 45S)
+        function loadNextWasteItem() {
+            const idx = Math.floor(Math.random() * wasteItems.length);
+            currentWaste = wasteItems[idx];
+            wasteSelected = false;
+
+            const card = document.getElementById('current-waste-card');
+            card.classList.remove('waste-item-selected');
+            document.getElementById('waste-icon').textContent = currentWaste.icon;
+            document.getElementById('waste-name').textContent = currentWaste.name;
+        }
+
+        function toggleSelectWaste() {
+            wasteSelected = !wasteSelected;
+            document.getElementById('current-waste-card').classList.toggle('waste-item-selected', wasteSelected);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const card = document.getElementById('current-waste-card');
+            if (card) {
+                card.addEventListener('dragstart', (e) => {
+                    if (currentWaste && e.dataTransfer) {
+                        e.dataTransfer.setData('text/plain', currentWaste.bin);
+                    }
+                });
+            }
+        });
+
+        function allowDrop(e) {
+            e.preventDefault();
+        }
+
+        function dropOnBin(e, binKey) {
+            e.preventDefault();
+            handleBinDrop(binKey);
+        }
+
+        function handleBinDrop(binKey) {
+            if (!currentWaste) return;
+            if (binKey === currentWaste.bin) {
+                userProgress.sortedCount++;
+                const pts = sortingRushActive ? 20 : 15;
+                addPoints(pts, `Clasificaste ${currentWaste.name}`);
+                loadNextWasteItem();
+            } else {
+                showToast(`"${currentWaste.name}" no corresponde a ese contenedor.`, 'error');
+            }
+        }
+
+        function startSortingChallenge() {
+            clearInterval(sortingTimerInterval);
+            sortingSecondsLeft = 45;
+            sortingRushActive = true;
+            const btn = document.getElementById('btn-sorting-rush');
+            btn.innerHTML = '<i class="fa-solid fa-fire mr-1"></i> Reto Activo';
+            document.getElementById('sorting-timer').textContent = `${sortingSecondsLeft}s`;
+            showToast('¡Reto 45s iniciado! Cada acierto suma +20 eco-puntos.', 'success');
+
+            sortingTimerInterval = setInterval(() => {
+                sortingSecondsLeft--;
+                document.getElementById('sorting-timer').textContent = `${sortingSecondsLeft}s`;
+                if (sortingSecondsLeft <= 0) {
+                    clearInterval(sortingTimerInterval);
+                    sortingRushActive = false;
+                    btn.innerHTML = '<i class="fa-solid fa-play mr-1"></i> Reto 45s';
+                    document.getElementById('sorting-timer').textContent = '45s';
+                    triggerConfetti();
+                    showToast('¡Tiempo finalizado! Revisa tu puntaje en el panel.', 'success');
+                }
+            }, 1000);
+        }
+
+        // 10. MISIONES DEL CAMPUS + RETO FOTOGRÁFICO DE EVIDENCIA
+        function renderMissions() {
+            const list = document.getElementById('missions-list');
+            list.innerHTML = '';
+
+            dailyMissions.forEach(m => {
+                const isDone = userProgress.completedMissions.includes(m.id);
+                const hasPhoto = userProgress.evidences.some(ev => ev.missionId === m.id);
+
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-2xl border-2 transition flex flex-col justify-between gap-3 ${
+                    isDone ? 'bg-emerald-50/80 border-emerald-400' : 'bg-white border-slate-200'
+                }`;
+
+                card.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-base shrink-0 ${
+                            isDone ? 'bg-eco-600 text-white' : 'bg-panther-950 text-eco-300'
+                        }">
+                            <i class="fa-solid ${isDone ? 'fa-check' : m.icon}"></i>
+                        </div>
+                        <div class="flex-grow min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <h4 class="font-display font-bold text-sm text-slate-900 ${isDone ? 'line-through text-emerald-900' : ''}">${m.title}</h4>
+                                <span class="px-2 py-0.5 rounded-full text-xs font-bold shrink-0 bg-eco-100 text-eco-800">+${m.points} pts</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">${m.desc}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                        <button onclick="toggleMission('${m.id}', ${m.points}, '${m.title.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                            isDone
+                                ? 'bg-emerald-200 text-emerald-900 hover:bg-emerald-300'
+                                : 'bg-eco-600 text-white hover:bg-eco-700'
+                        }">
+                            <i class="fa-solid ${isDone ? 'fa-rotate-left' : 'fa-check'} mr-1"></i>
+                            ${isDone ? 'Completada' : 'Marcar Misión'}
+                        </button>
+
+                        <button onclick="triggerEvidenceUpload('${m.id}', '${m.title.replace(/'/g, "\\'")}', ${m.points}, ${m.bonusPhoto})" class="px-3 py-1.5 rounded-xl bg-panther-950 hover:bg-panther-850 text-eco-300 text-xs font-bold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-camera"></i>
+                            <span>${hasPhoto ? 'Foto enviada' : `Foto +${m.bonusPhoto} pts`}</span>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function toggleMission(missionId, points, title) {
+            const idx = userProgress.completedMissions.indexOf(missionId);
+            if (idx === -1) {
+                userProgress.completedMissions.push(missionId);
+                addPoints(points, `Misión: ${title}`);
+                triggerConfetti();
+            } else {
+                userProgress.completedMissions.splice(idx, 1);
+                userProgress.points = Math.max(0, userProgress.points - points);
+                saveProgress();
+                updateAllUI();
+                showToast(`Misión desmarcada (-${points} pts)`, 'info');
+            }
+            renderMissions();
+        }
+
+        function triggerEvidenceUpload(missionId, missionTitle, basePts, bonusPts) {
+            pendingPhotoMission = { missionId, missionTitle, basePts, bonusPts };
+            const input = document.getElementById('mission-photo-input');
+            input.value = '';
+            input.click();
+        }
+
+        function handleEvidencePhotoSelected(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file || !pendingPhotoMission) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast('Selecciona una imagen válida desde tu cámara o galería.', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    // Comprimir ligeramente en canvas para mantener ligereza en memoria y localStorage
+                    const canvas = document.createElement('canvas');
+                    const maxW = 480;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = Math.max(1, Math.round(img.width * scale));
+                    canvas.height = Math.max(1, Math.round(img.height * scale));
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const compressedUrl = canvas.toDataURL('image/jpeg', 0.72);
+
+                    const { missionId, missionTitle, basePts, bonusPts } = pendingPhotoMission;
+                    const alreadyMissionDone = userProgress.completedMissions.includes(missionId);
+                    if (!alreadyMissionDone) {
+                        userProgress.completedMissions.push(missionId);
+                    }
+
+                    userProgress.evidences.unshift({
+                        missionId,
+                        missionTitle,
+                        dataUrl: compressedUrl,
+                        date: new Date().toLocaleDateString('es-SV')
+                    });
+
+                    const totalEarned = (alreadyMissionDone ? 0 : basePts) + bonusPts;
+                    addPoints(totalEarned, `Evidencia fotográfica en "${missionTitle}"`);
+                    triggerConfetti();
+                    renderMissions();
+                    pendingPhotoMission = null;
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetDailyMissions() {
+            userProgress.completedMissions = [];
+            saveProgress();
+            updateAllUI();
+            renderMissions();
+            showToast('Misiones del día reiniciadas.', 'info');
+        }
+
+        function resetAllProgress() {
+            userProgress = {
+                points: 0,
+                triviaAnswered: 0,
+                triviaStreak: 0,
+                sortedCount: 0,
+                completedMissions: [],
+                evidences: []
+            };
+            saveProgress();
+            updateAllUI();
+            renderMissions();
+            showToast('Tu puntaje personal y evidencias se reiniciaron.', 'info');
+        }
+
+        // 11. CERTIFICADO Y COPIADO PARA REDES
+        function openCertificateModal() {
+            const lvl = getCurrentLevel(userProgress.points);
+            const slug = (instituteConfig.name || 'Inframor').replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ]/g, '');
+            const emailLabel = participantProfile.email ? participantProfile.email : 'Correo personal pendiente';
+
+            document.getElementById('cert-institute-name').textContent = instituteConfig.name || 'Inframor en acción 360';
+            document.getElementById('cert-user-name').textContent = participantProfile.name || 'Participante Invitado';
+            document.getElementById('cert-user-meta').textContent = `${participantProfile.section} • ${emailLabel}`;
+            document.getElementById('cert-level-name').textContent = lvl.name;
+            document.getElementById('cert-points').textContent = userProgress.points;
+            document.getElementById('cert-missions').textContent = `${userProgress.completedMissions.length}/${dailyMissions.length}`;
+            document.getElementById('cert-evidence').textContent = userProgress.evidences.length;
+            document.getElementById('cert-hashtags').textContent = `#Inframorenacción360 #INFRAMOR #DesafíoAmbiental #${slug}`;
+
+            document.getElementById('cert-share-text').value =
+                `🐾🌿 ${participantProfile.name || 'Participante'} alcanzó el rango "${lvl.name}" con ${userProgress.points} Eco-Puntos (${participantProfile.section}) en Desafío Ambiental de ${instituteConfig.name}. #Inframorenacción360 #INFRAMOR #DesafíoAmbiental`;
+
+            document.getElementById('certificate-modal').classList.remove('hidden');
+        }
+
+        function closeCertificateModal() {
+            document.getElementById('certificate-modal').classList.add('hidden');
+        }
+
+        function copyCertificateText() {
+            const ta = document.getElementById('cert-share-text');
+            ta.select();
+            try {
+                const ok = document.execCommand('copy');
+                showToast(ok ? 'Texto y hashtags copiados para compartir.' : 'Selecciona y copia el texto.', ok ? 'success' : 'info');
+            } catch (err) {
+                showToast('Selecciona y copia el texto manualmente.', 'info');
+            }
+        }
+
+        // 12. UTILIDADES DE NOTIFICACIÓN Y CELEBRACIÓN
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const tones = {
+                success: 'bg-panther-950 text-eco-300 border-eco-500/50',
+                error: 'bg-rose-950 text-rose-200 border-rose-500/50',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs font-bold transition transform translate-y-2 opacity-0 ${tones[type] || tones.info}`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 280);
+            }, 3000);
+        }
+
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 55,
+                    spread: 65,
+                    origin: { y: 0.72 }
+                });
+            }
+        }
+    </script>
+</body>
+</html>
